@@ -44,11 +44,15 @@ abstract class GerenciarArquivo {
 
       final lista = jsonDecode(texto);
 
-      return List<Consumo>.from(
-        lista.map((item) {
-          return Consumo.fromMap(item);
-        }),
-      );
+      if (lista is! List) {
+        return [];
+      }
+
+      return lista.map<Consumo>((item) {
+        return Consumo.fromMap(
+          Map<String, dynamic>.from(item),
+        );
+      }).toList();
     } catch (e) {
       return [];
     }

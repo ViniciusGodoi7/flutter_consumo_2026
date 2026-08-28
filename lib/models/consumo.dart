@@ -31,11 +31,11 @@ class Consumo {
 
   factory Consumo.fromMap(Map<String, dynamic> mapa) {
     return Consumo(
-      data: mapa['data'],
+      data: mapa['data']?.toString() ?? '',
       quantidadeEmMl:
-          (mapa['quantidadeEmMl'] as num).toDouble(),
+          (mapa['quantidadeEmMl'] as num?)?.toDouble() ?? 0,
       pesoAtualKg:
-          (mapa['pesoAtualKg'] as num).toDouble(),
+          (mapa['pesoAtualKg'] as num?)?.toDouble() ?? 0,
     );
   }
 }

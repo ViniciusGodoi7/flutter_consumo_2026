@@ -4,25 +4,28 @@ import '../models/consumo.dart';
 import '../services/gerenciar_arquivo.dart';
 import 'grafico_consumo.dart';
 
-class Home extends StatefulWidget {
-  const Home({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
 
   @override
-  State<Home> createState() => _HomeState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeState extends State<Home> {
+class _HomeScreenState extends State<HomeScreen> {
   List<Consumo> consumos = [];
 
   @override
   void initState() {
     super.initState();
-
     carregarConsumos();
   }
 
   Future<void> carregarConsumos() async {
     final lista = await GerenciarArquivo.abrir();
+
+    if (!mounted) {
+      return;
+    }
 
     setState(() {
       consumos = lista;
@@ -90,53 +93,60 @@ class _HomeState extends State<Home> {
       text: consumo?.data ?? '',
     );
 
-    final quantidadeController = TextEditingController(
-      text: consumo?.quantidadeEmMl.toString() ?? '',
+    final quantidadeController =
+        TextEditingController(
+      text: consumo?.quantidadeEmMl
+              .toString() ??
+          '',
     );
 
-    final pesoController = TextEditingController(
-      text: consumo?.pesoAtualKg.toString() ?? '',
+    final pesoController =
+        TextEditingController(
+      text: consumo?.pesoAtualKg
+              .toString() ??
+          '',
     );
 
     showDialog(
       context: context,
-
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: Text(
             consumo == null
                 ? 'Novo consumo'
                 : 'Editar consumo',
           ),
-
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-
               children: [
                 TextField(
                   controller: dataController,
-
-                  decoration: const InputDecoration(
+                  decoration:
+                      const InputDecoration(
                     labelText: 'Data',
                     hintText: 'Ex: 19/08/2026',
-                    border: OutlineInputBorder(),
+                    border:
+                        OutlineInputBorder(),
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
                 TextField(
-                  controller: quantidadeController,
-
+                  controller:
+                      quantidadeController,
                   keyboardType:
-                      const TextInputType.numberWithOptions(
+                      const TextInputType
+                          .numberWithOptions(
                     decimal: true,
                   ),
-
-                  decoration: const InputDecoration(
-                    labelText: 'Quantidade (ml)',
-                    border: OutlineInputBorder(),
+                  decoration:
+                      const InputDecoration(
+                    labelText:
+                        'Quantidade (ml)',
+                    border:
+                        OutlineInputBorder(),
                   ),
                 ),
 
@@ -144,28 +154,29 @@ class _HomeState extends State<Home> {
 
                 TextField(
                   controller: pesoController,
-
                   keyboardType:
-                      const TextInputType.numberWithOptions(
+                      const TextInputType
+                          .numberWithOptions(
                     decimal: true,
                   ),
-
-                  decoration: const InputDecoration(
-                    labelText: 'Peso atual (kg)',
-                    border: OutlineInputBorder(),
+                  decoration:
+                      const InputDecoration(
+                    labelText:
+                        'Peso atual (kg)',
+                    border:
+                        OutlineInputBorder(),
                   ),
                 ),
               ],
             ),
           ),
-
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
               },
-
-              child: const Text('Cancelar'),
+              child:
+                  const Text('Cancelar'),
             ),
 
             ElevatedButton(
@@ -175,7 +186,8 @@ class _HomeState extends State<Home> {
 
                 final quantidade =
                     double.tryParse(
-                  quantidadeController.text
+                  quantidadeController
+                      .text
                       .replaceAll(',', '.'),
                 );
 
@@ -190,8 +202,9 @@ class _HomeState extends State<Home> {
                     peso == null ||
                     quantidade <= 0 ||
                     peso <= 0) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(
                     const SnackBar(
                       content: Text(
                         'Preencha todos os campos corretamente.',
@@ -202,15 +215,19 @@ class _HomeState extends State<Home> {
                   return;
                 }
 
-                final novoConsumo = Consumo(
+                final novoConsumo =
+                    Consumo(
                   data: data,
-                  quantidadeEmMl: quantidade,
+                  quantidadeEmMl:
+                      quantidade,
                   pesoAtualKg: peso,
                 );
 
                 setState(() {
                   if (indice == null) {
-                    consumos.add(novoConsumo);
+                    consumos.add(
+                      novoConsumo,
+                    );
                   } else {
                     consumos[indice] =
                         novoConsumo;
@@ -219,11 +236,12 @@ class _HomeState extends State<Home> {
 
                 await salvarConsumos();
 
-                if (context.mounted) {
-                  Navigator.pop(context);
+                if (dialogContext.mounted) {
+                  Navigator.pop(
+                    dialogContext,
+                  );
                 }
               },
-
               child: Text(
                 consumo == null
                     ? 'Adicionar'
@@ -242,24 +260,18 @@ class _HomeState extends State<Home> {
       appBar: AppBar(
         backgroundColor:
             const Color(0xFF162660),
-
         foregroundColor: Colors.white,
-
         title: const Text(
           'Consumo de Água',
         ),
-
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-
             iconSize: 32,
-
             onPressed: adicionarConsumo,
           ),
         ],
       ),
-
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -272,37 +284,28 @@ class _HomeState extends State<Home> {
             if (consumos.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(30),
-
                 child: Text(
                   'Nenhum consumo cadastrado.',
                   style: TextStyle(
                     fontSize: 16,
                   ),
                 ),
-              ) 
+              )
             else
               GridView.builder(
                 shrinkWrap: true,
-
                 physics:
                     const NeverScrollableScrollPhysics(),
-
                 padding:
                     const EdgeInsets.all(16),
-
                 gridDelegate:
                     const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-
                   crossAxisSpacing: 12,
-
                   mainAxisSpacing: 12,
-
                   childAspectRatio: 1,
                 ),
-
                 itemCount: consumos.length,
-
                 itemBuilder:
                     (context, index) {
                   return _buildCard(
@@ -319,8 +322,10 @@ class _HomeState extends State<Home> {
                 'Comparativo do consumo',
                 style: TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF162660),
+                  fontWeight:
+                      FontWeight.bold,
+                  color:
+                      Color(0xFF162660),
                 ),
               ),
 
@@ -339,23 +344,19 @@ class _HomeState extends State<Home> {
   Widget _buildResumo() {
     final porcentagem =
         porcentagemMeta > 100
-            ? 100
+            ? 100.0
             : porcentagemMeta;
 
     return Container(
       margin: const EdgeInsets.symmetric(
         horizontal: 16,
       ),
-
       padding: const EdgeInsets.all(20),
-
       decoration: BoxDecoration(
         color: const Color(0xFFD0E6FD),
-
         borderRadius:
             BorderRadius.circular(20),
       ),
-
       child: Column(
         children: [
           const Text(
@@ -370,10 +371,10 @@ class _HomeState extends State<Home> {
 
           Text(
             '${totalConsumido.toStringAsFixed(0)} ml',
-
             style: const TextStyle(
               fontSize: 32,
-              fontWeight: FontWeight.bold,
+              fontWeight:
+                  FontWeight.bold,
               color: Color(0xFF162660),
             ),
           ),
@@ -382,7 +383,6 @@ class _HomeState extends State<Home> {
 
           Text(
             'Meta: ${metaDiaria.toStringAsFixed(0)} ml',
-
             style: const TextStyle(
               fontSize: 15,
               color: Color(0xFF162660),
@@ -393,14 +393,12 @@ class _HomeState extends State<Home> {
 
           LinearProgressIndicator(
             value: porcentagem / 100,
-
             minHeight: 10,
-
             backgroundColor:
                 Colors.white,
-
             valueColor:
-                const AlwaysStoppedAnimation(
+                const AlwaysStoppedAnimation<
+                    Color>(
               Color(0xFF162660),
             ),
           ),
@@ -409,9 +407,9 @@ class _HomeState extends State<Home> {
 
           Text(
             '${porcentagem.toStringAsFixed(1)}% da meta diária',
-
             style: const TextStyle(
-              fontWeight: FontWeight.bold,
+              fontWeight:
+                  FontWeight.bold,
               color: Color(0xFF162660),
             ),
           ),
@@ -428,49 +426,49 @@ class _HomeState extends State<Home> {
       onTap: () {
         editarConsumo(index);
       },
-
       child: Container(
-        padding: const EdgeInsets.all(15),
-
+        padding:
+            const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1E4D1),
-
+          color:
+              const Color(0xFFF1E4D1),
           borderRadius:
               BorderRadius.circular(18),
-
           border: Border.all(
-            color: const Color(0xFFD0E6FD),
+            color:
+                const Color(0xFFD0E6FD),
             width: 2,
           ),
         ),
-
         child: Column(
           crossAxisAlignment:
               CrossAxisAlignment.start,
-
           children: [
             Row(
               mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-
+                  MainAxisAlignment
+                      .spaceBetween,
               children: [
                 const Icon(
                   Icons.water_drop,
-                  color: Color(0xFF162660),
+                  color:
+                      Color(0xFF162660),
                   size: 28,
                 ),
 
                 IconButton(
                   icon: const Icon(
                     Icons.delete,
-                    color: Color(0xFF162660),
+                    color:
+                        Color(0xFF162660),
                   ),
-
                   onPressed: () {
-                    excluirConsumo(index);
+                    excluirConsumo(
+                      index,
+                    );
                   },
-
-                  padding: EdgeInsets.zero,
+                  padding:
+                      EdgeInsets.zero,
                   constraints:
                       const BoxConstraints(),
                 ),
@@ -481,10 +479,10 @@ class _HomeState extends State<Home> {
 
             Text(
               consumo.data,
-
               style: const TextStyle(
                 fontSize: 14,
-                color: Color(0xFF162660),
+                color:
+                    Color(0xFF162660),
               ),
             ),
 
@@ -492,11 +490,12 @@ class _HomeState extends State<Home> {
 
             Text(
               '${consumo.quantidadeEmMl.toStringAsFixed(0)} ml',
-
               style: const TextStyle(
                 fontSize: 21,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF162660),
+                fontWeight:
+                    FontWeight.bold,
+                color:
+                    Color(0xFF162660),
               ),
             ),
 
@@ -504,10 +503,10 @@ class _HomeState extends State<Home> {
 
             Text(
               '${consumo.porcentagemMeta.toStringAsFixed(1)}% da meta',
-
               style: const TextStyle(
                 fontSize: 13,
-                color: Color(0xFF162660),
+                color:
+                    Color(0xFF162660),
               ),
             ),
           ],

@@ -1,12 +1,8 @@
-import 'dart:convert';
-import 'dart:html' as html;
-import 'dart:ui_web' as ui_web;
-
 import 'package:flutter/material.dart';
 
 import '../models/consumo.dart';
 
-class GraficoConsumo extends StatefulWidget {
+class GraficoConsumo extends StatelessWidget {
   final List<Consumo> consumos;
 
   const GraficoConsumo({
@@ -15,207 +11,222 @@ class GraficoConsumo extends StatefulWidget {
   });
 
   @override
-  State<GraficoConsumo> createState() =>
-      _GraficoConsumoState();
-}
-
-class _GraficoConsumoState
-    extends State<GraficoConsumo> {
-  late String _viewId;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _viewId =
-        'grafico-consumo-${identityHashCode(this)}';
-
-    ui_web.platformViewRegistry
-        .registerViewFactory(
-      _viewId,
-      (int viewId) {
-        final iframe = html.IFrameElement()
-          ..style.border = 'none'
-          ..style.width = '100%'
-          ..style.height = '100%'
-          ..style.pointerEvents = 'none'
-          ..srcdoc = _gerarHtml();
-
-        return iframe;
-      },
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (widget.consumos.isEmpty) {
+    if (consumos.isEmpty) {
       return const SizedBox.shrink();
     }
 
     return Container(
-      height: 400,
-
+      height: 350,
       margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'Comparativo do consumo de água',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
 
-      child: HtmlElementView(
-        viewType: _viewId,
+          const SizedBox(height: 20),
+
+          Expanded(
+            child: CustomPaint(
+              painter: GraficoPainter(
+                consumos: consumos,
+                isDark: Theme.of(context).brightness ==
+                    Brightness.dark,
+              ),
+              child: Container(),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _Legenda(
+                cor: const Color(0xFF162660),
+                texto: 'Consumo',
+              ),
+              const SizedBox(width: 20),
+              _Legenda(
+                cor: const Color(0xFFD0E6FD),
+                texto: 'Meta diária',
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
-
-  String _gerarHtml() {
-    final labels = widget.consumos.map((consumo) {
-      return consumo.data;
-    }).toList();
-
-    final quantidades =
-        widget.consumos.map((consumo) {
-      return consumo.quantidadeEmMl;
-    }).toList();
-
-    final metas =
-        widget.consumos.map((consumo) {
-      return consumo.metaDiaria;
-    }).toList();
-
-    final labelsJson = jsonEncode(labels);
-
-    final quantidadesJson =
-        jsonEncode(quantidades);
-
-    final metasJson =
-        jsonEncode(metas);
-
-    return '''
-<!DOCTYPE html>
-
-<html lang="pt-BR">
-
-<head>
-
-<meta charset="UTF-8">
-
-<meta
-  name="viewport"
-  content="width=device-width, initial-scale=1.0"
->
-
-<script
-  src="https://cdn.jsdelivr.net/npm/chart.js">
-</script>
-
-<style>
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  font-family: Arial, sans-serif;
 }
 
-.container {
-  width: 100%;
-  height: 100%;
-  padding: 10px;
-  box-sizing: border-box;
+class _Legenda extends StatelessWidget {
+  final Color cor;
+  final String texto;
+
+  const _Legenda({
+    required this.cor,
+    required this.texto,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: cor,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(texto),
+      ],
+    );
+  }
 }
 
-canvas {
-  width: 100% !important;
-  height: 100% !important;
-}
+class GraficoPainter extends CustomPainter {
+  final List<Consumo> consumos;
+  final bool isDark;
 
-</style>
+  GraficoPainter({
+    required this.consumos,
+    required this.isDark,
+  });
 
-</head>
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paintConsumo = Paint()
+      ..color = const Color(0xFF162660);
 
-<body>
+    final paintMeta = Paint()
+      ..color = const Color(0xFFD0E6FD);
 
-<div class="container">
+    final paintLinha = Paint()
+      ..color = isDark ? Colors.white24 : Colors.black12
+      ..strokeWidth = 1;
 
-<canvas id="grafico"></canvas>
+    final maxValor = consumos.fold<double>(
+      0,
+      (maior, consumo) {
+        final maiorAtual = consumo.metaDiaria >
+                consumo.quantidadeEmMl
+            ? consumo.metaDiaria
+            : consumo.quantidadeEmMl;
 
-</div>
-
-<script>
-
-const labels = $labelsJson;
-
-const quantidades = $quantidadesJson;
-
-const metas = $metasJson;
-
-const ctx = document
-  .getElementById('grafico')
-  .getContext('2d');
-
-new Chart(ctx, {
-
-  type: 'bar',
-
-  data: {
-
-    labels: labels,
-
-    datasets: [
-
-      {
-        label: 'Consumo (ml)',
-        data: quantidades,
-        backgroundColor: '#162660',
-        borderWidth: 1
+        return maiorAtual > maior ? maiorAtual : maior;
       },
+    );
 
-      {
-        label: 'Meta diária (ml)',
-        data: metas,
-        backgroundColor: '#D0E6FD',
-        borderWidth: 1
-      }
-
-    ]
-
-  },
-
-  options: {
-
-    responsive: true,
-
-    maintainAspectRatio: false,
-
-    plugins: {
-
-      title: {
-        display: true,
-        text: 'Comparativo do consumo de água'
-      },
-
-      legend: {
-        display: true
-      }
-
-    },
-
-    scales: {
-
-      y: {
-        beginAtZero: true
-      }
-
+    if (maxValor <= 0) {
+      return;
     }
 
+    const espacoInferior = 35.0;
+    final alturaGrafico = size.height - espacoInferior;
+
+    final quantidade = consumos.length;
+
+    final larguraGrupo =
+        size.width / quantidade;
+
+    for (int i = 0; i < quantidade; i++) {
+      final consumo = consumos[i];
+
+      final xCentro =
+          (i * larguraGrupo) +
+              (larguraGrupo / 2);
+
+      final larguraBarra = larguraGrupo * 0.25;
+
+      final alturaConsumo =
+          (consumo.quantidadeEmMl / maxValor) *
+              alturaGrafico;
+
+      final alturaMeta =
+          (consumo.metaDiaria / maxValor) *
+              alturaGrafico;
+
+      final yConsumo =
+          alturaGrafico - alturaConsumo;
+
+      final yMeta =
+          alturaGrafico - alturaMeta;
+
+      canvas.drawRect(
+        Rect.fromLTWH(
+          xCentro - larguraBarra - 2,
+          yConsumo,
+          larguraBarra,
+          alturaConsumo,
+        ),
+        paintConsumo,
+      );
+
+      canvas.drawRect(
+        Rect.fromLTWH(
+          xCentro + 2,
+          yMeta,
+          larguraBarra,
+          alturaMeta,
+        ),
+        paintMeta,
+      );
+
+      canvas.drawLine(
+        Offset(
+          i * larguraGrupo,
+          alturaGrafico,
+        ),
+        Offset(
+          (i + 1) * larguraGrupo,
+          alturaGrafico,
+        ),
+        paintLinha,
+      );
+
+      final textoData = TextPainter(
+        text: TextSpan(
+          text: consumo.data,
+          style: TextStyle(
+            fontSize: 10,
+            color: isDark
+                ? Colors.white
+                : Colors.black87,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      );
+
+      textoData.layout(
+        maxWidth: larguraGrupo,
+      );
+
+      textoData.paint(
+        canvas,
+        Offset(
+          xCentro - textoData.width / 2,
+          alturaGrafico + 8,
+        ),
+      );
+    }
   }
 
-});
-
-</script>
-
-</body>
-
-</html>
-''';
+  @override
+  bool shouldRepaint(covariant GraficoPainter oldDelegate) {
+    return oldDelegate.consumos != consumos ||
+        oldDelegate.isDark != isDark;
   }
 }
