@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/consumo.dart';
-import 'package:consumo_de_agua/services/gerenciar_arquivo.dart';
+import '../services/gerenciar_arquivo.dart';
 import 'grafico_consumo.dart';
 
 class Home extends StatefulWidget {
